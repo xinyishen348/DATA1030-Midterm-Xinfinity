@@ -1,0 +1,60 @@
+{
+    "selected_model": "RBF SVM",
+    "representative_seed": 42,
+    "best_parameters": {
+        "model__C": 100,
+        "model__class_weight": null,
+        "model__gamma": 0.01
+    },
+    "numeric_features": [
+        "complaints_last_12m",
+        "crash_count_12m",
+        "fire_count_12m",
+        "injuries_12m",
+        "deaths_12m",
+        "crash_rate_12m",
+        "fire_rate_12m",
+        "complaints_last_3m",
+        "complaints_last_6m",
+        "complaint_trend_3m",
+        "engine_complaints_12m",
+        "brake_complaints_12m",
+        "electrical_complaints_12m",
+        "powertrain_complaints_12m",
+        "airbag_complaints_12m",
+        "component_diversity_12m",
+        "avg_reporting_delay_12m",
+        "median_reporting_delay_12m",
+        "valid_delay_count_12m"
+    ],
+    "sample_identifiers": [
+        "make",
+        "model_family",
+        "model_year",
+        "snapshot_date"
+    ],
+    "target": "future_investigation",
+    "primary_metric": "average_precision",
+    "random_seeds": [
+        42,
+        123,
+        2026
+    ],
+    "cv_strategy": "purged_expanding_window",
+    "cv_folds": 3,
+    "mean_cv_ap": 0.2901821870057431,
+    "score_type": "decision_function",
+    "classification_threshold": 0.0,
+    "training_samples": 1490,
+    "test_samples": 720,
+    "training_end": "2023-01-01",
+    "test_start": "2024-01-01",
+    "python_version": "3.14.6 | packaged by conda-forge | (main, Aug 11 2026, 10:24:52) [Clang 20.1.8 ]",
+    "package_versions": {
+        "numpy": "2.4.6",
+        "pandas": "3.0.3",
+        "scikit-learn": "1.9.0",
+        "xgboost": "3.2.0",
+        "joblib": "1.6.0"
+    }
+}

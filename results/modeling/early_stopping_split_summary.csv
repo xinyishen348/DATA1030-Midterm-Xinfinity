@@ -1,0 +1,4 @@
+Fold,Inner Train Samples,Inner Train Positives,Inner Train End,Early Stop Samples,Early Stop Positives,Early Stop Start,Outer Validation Samples
+1,200,12,2017-10-01,90,11,2018-10-01,240
+2,320,40,2018-07-01,160,6,2019-07-01,280
+3,560,63,2019-10-01,130,36,2020-10-01,320
