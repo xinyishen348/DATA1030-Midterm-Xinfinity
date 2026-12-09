@@ -6,11 +6,11 @@ channels:
 
 dependencies:
   # Python
-  - python=3.11
+  - python=3.14
 
   # Data processing
-  - numpy
-  - pandas
+  - numpy=2.4
+  - pandas=3.0
   - scipy
 
   # Visualization
@@ -18,11 +18,12 @@ dependencies:
   - seaborn
 
   # Machine learning
-  - scikit-learn
-  - xgboost
+  - scikit-learn=1.9
+  - xgboost>=3.2
+  - joblib
 
   # Model interpretation
-  - shap
+  - shap>=0.54
 
   # Jupyter environment
   - jupyterlab
