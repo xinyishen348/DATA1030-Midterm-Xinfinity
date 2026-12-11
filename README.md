@@ -389,62 +389,80 @@ The saved Train/Test files and CV assignments were independently reloaded and va
 
 ## 7. Machine Learning Methodology
 
-*Model development and evaluation are the next stage of the final project.*
+Model training and cross-validation are in `src/modeling/01_model_comparison.ipynb`.
 
-### 7.1 Candidate Algorithms
+### 7.1 Algorithms and Hyperparameters
 
-The planned comparison includes at least four classification algorithms:
+Four classification algorithms were compared. Hyperparameters were selected on the purged expanding-window CV folds using Average Precision.
 
-1. **Regularized Logistic Regression:** Linear baseline classifier.
-2. **Random Forest:** Ensemble model for nonlinear relationships.
-3. **XGBoost:** Gradient-boosted decision trees.
-4. **RBF Support Vector Machine:** Nonlinear margin-based classifier.
+| Model | Preprocessing | Hyperparameters Tuned | Values Explored |
+|---|---|---|---|
+| Logistic Regression (L2) | Iterative imputer + scaler | `C` | 0.001, 0.01, 0.1, 1, 10, 100 |
+| | | `class_weight` | None, balanced |
+| Random Forest | None (handles missing values natively) | `n_estimators` | 100, 200 |
+| | | `max_depth` | 3, 5, 10, None |
+| | | `min_samples_leaf` | 1, 5, 10 |
+| | | `class_weight` | None, balanced |
+| XGBoost | None (handles missing values natively) | `max_depth` | 2, 3, 5 |
+| | | `learning_rate` | 0.01, 0.05, 0.1 |
+| | | `min_child_weight` | 1, 5 |
+| | | `subsample` | 0.8, 1.0 |
+| | | `colsample_bytree` | 0.8 |
+| | | `reg_lambda` | 1, 10 |
+| RBF SVM | Iterative imputer + scaler | `C` | 0.01, 0.1, 1, 10, 100 |
+| | | `gamma` | scale, 0.001, 0.01, 0.1, 1 |
+| | | `class_weight` | None, balanced |
 
-Hyperparameters will be selected using the predefined chronological validation folds.
+XGBoost uses early stopping (up to 500 rounds, patience 30) on a chronological early-stopping split inside each training fold, so the validation fold is never used to choose the number of rounds.
+
+The full search results are saved in `results/modeling/hyperparameter_search_results.csv`.
 
 ### 7.2 Preprocessing
 
-Initial experiments use the 19 numerical historical complaint features.
+All 19 features are continuous. There are no categorical or ordinal features.
 
-Vehicle identifiers and snapshot dates are retained for sample identification and temporal splitting but are excluded from the initial numerical baseline.
+- Missing values are imputed with `IterativeImputer` (multivariate imputation) with missing-value indicators, followed by `StandardScaler`, for Logistic Regression and the SVM.
+- Random Forest and XGBoost use the raw features and handle missing values natively.
+- All preprocessing steps are inside a scikit-learn `Pipeline`, so they are fitted on the training fold only and applied to the validation and test data.
 
-Preprocessing must follow these rules:
+### 7.3 Evaluation Metric
 
-- Apply feature scaling where appropriate.
-- Use a model-appropriate missing-value strategy.
-- Fit preprocessing transformations only on each training fold.
-- Do not use validation or test observations to fit preprocessing.
-- Use reproducible random seeds.
+The primary metric is **Average Precision (AP)**. The positive class is rare in the test period (4%), and the goal is to rank vehicle groups so that those likely to be investigated are reviewed first. AP summarizes the Precision-Recall curve and does not depend on true negatives.
 
-### 7.3 Evaluation
+We also report Precision, Recall, F1, F2, ROC AUC, and confusion matrices. F2 is used because missing a vehicle that is later investigated (false negative) is considered more costly than a false alarm.
 
-The primary model-selection metric is **Average Precision (AP)**.
+The baseline predicts the same score for every sample, so its AP equals the positive rate.
 
-Additional evaluation metrics may include:
+### 7.4 Uncertainty
 
-- Precision
-- Recall
-- F1 Score
-- ROC-AUC
-- Confusion Matrix
+- The whole pipeline (imputation, tuning, and training) was repeated with 3 random states: 42, 123, and 2026. Each random state gives its own best model and test score.
+- The time-based split is the same for all random states, so the variation only comes from the algorithms and the imputer. Logistic Regression and the SVM give identical results across random states.
+- CV scores are reported as mean ± standard deviation across the 3 folds and across random states.
+- Test scores are reported as mean ± standard deviation across random states, plus 95% bootstrap confidence intervals (1,000 resamples of the test set).
 
-Cross-validation performance will be summarized using scores across validation periods.
+### 7.5 Results
 
-Multiple random seeds will be used when model randomness is relevant.
+| Model | Mean CV AP | CV Fold Std | Mean Test AP |
+|---|---:|---:|---:|
+| RBF SVM | 0.290 | 0.082 | 0.042 |
+| XGBoost | 0.275 | 0.096 | 0.039 |
+| Logistic Regression | 0.273 | 0.104 | 0.026 |
+| Random Forest | 0.265 | 0.094 | 0.023 |
+| Baseline | 0.227 | | 0.040 |
 
-The final test set will be evaluated only after model selection and hyperparameter tuning.
+The RBF SVM (`C = 100`, `gamma = 0.01`) had the highest mean CV AP and was selected as the final model. The test set was used only after model selection.
 
-### 7.4 Model Interpretation
+On the test set, the SVM's AP is close to the baseline, and its 95% bootstrap interval (0.019 to 0.124) includes the baseline. All test ROC AUC values are below 0.5. The positive rate drops from about 20% in the training period to 4% in the test period, and complaint counts roughly double, so the relationship learned during training does not carry over to the test period.
 
-Planned interpretability analyses include:
+### 7.6 Model Interpretation
 
-- Global feature importance
-- Permutation importance
-- Model-specific importance measures
-- Local prediction explanations
-- SHAP analysis where applicable
+Interpretation is in `src/evaluation/01_evaluation_and_interpretability.ipynb`.
 
----
+- **Global importance (RBF SVM):** permutation importance on the test and training sets, and mean absolute SHAP values. The whole pipeline is explained in terms of the original 19 features.
+- **Comparison of methods:** feature rankings from the different methods are compared with Spearman correlation, together with XGBoost TreeSHAP.
+- **Local explanations:** SHAP force plots for individual vehicles, showing which features push the score above or below the SHAP base value.
+
+The SVM relies most on engine and powertrain complaints. Several features are highly correlated (for example, `complaints_last_12m` and `valid_delay_count_12m`), which makes permutation importance less reliable for those features.
 
 ## 8. Repository Structure
 
@@ -467,37 +485,48 @@ DATA1030-Midterm-Xinfinity/
 │   │   ├── 00_shared_preprocessing.ipynb
 │   │   ├── 01_final_data_preparation.ipynb
 │   │   └── 02_modeling_and_splitting.ipynb
-│   └── analysis/
-│       ├── 01_EDA.ipynb
-│       ├── 02_EDA.ipynb
-│       └── 03_EDA.ipynb
+│   ├── analysis/
+│   │   ├── 01_EDA.ipynb
+│   │   ├── 02_EDA.ipynb
+│   │   └── 03_EDA.ipynb
+│   ├── modeling/
+│   │   └── 01_model_comparison.ipynb
+│   └── evaluation/
+│       ├── evaluation_utils.py
+│       └── 01_evaluation_and_interpretability.ipynb
 │
 ├── figures/
+│   ├── *.png                     # EDA figures
+│   └── evaluation/               # evaluation and interpretability figures
 ├── results/
+│   ├── modeling/                 # saved models, CV and test results, predictions
+│   └── evaluation/               # metric tables, bootstrap CIs, feature importance
+│
 ├── report/
+│   ├── midterm_report.pdf
+│   └── final_presentation.pdf
 ├── environment.yml
 ├── .gitignore
 ├── LICENSE
 └── README.md
 ```
 
-Additional modeling code, evaluation results, and presentation materials will be added as the project progresses.
-
 ---
 
 ## 9. Environment Setup
 
-The current environment configuration specifies:
+The models were trained with:
 
-- Python 3.14.6
-- NumPy 2.4.6
-- pandas 3.0.3
-- Matplotlib 3.11.0
-- seaborn 0.13.2
-- scikit-learn 1.9.0
-- Jupyter Notebook
+| Package | Version |
+|---|---|
+| Python | 3.14.6 |
+| NumPy | 2.4.6 |
+| pandas | 3.0.3 |
+| scikit-learn | 1.9.0 |
+| XGBoost | 3.2.0 |
+| joblib | 1.6.0 |
 
-Additional modeling dependencies will be documented as the modeling stage progresses.
+The evaluation notebook was also run with Python 3.13, scikit-learn 1.9.1, XGBoost 3.4.1, and SHAP 0.54.1. The saved models load correctly with these versions.
 
 Create and activate the Conda environment:
 
@@ -512,11 +541,13 @@ Launch Jupyter Notebook:
 jupyter notebook
 ```
 
-Package compatibility and environment installation should be verified on the target system.
+The saved `.joblib` models should be loaded with scikit-learn 1.9.x. Other versions may raise compatibility warnings or errors.
 
 ---
 
 ## 10. Reproducibility and How to Run
+
+All random states are fixed in `data/processed/model_config.json` (42, 123, 2026).
 
 ### 10.1 Midterm Analysis
 
@@ -564,6 +595,18 @@ Notebook file-path assumptions must be verified before running the entire workfl
 Modeling code should use the saved configuration and cross-validation folds rather than generating new random splits.
 
 The test set should remain unused during model selection.
+
+### 10.4 Model Training
+
+`src/modeling/01_model_comparison.ipynb`
+
+Trains and tunes the four models with the saved CV folds and random states, evaluates them on the test set, and saves all outputs to `results/modeling/`.
+
+### 10.5 Evaluation and Interpretability
+
+`src/evaluation/01_evaluation_and_interpretability.ipynb`
+
+Uses the saved models and predictions in `results/modeling/`. Run the modeling notebook first if these files are missing. Figures are saved to `figures/evaluation/` and tables to `results/evaluation/`.
 
 ---
 
@@ -616,7 +659,15 @@ Classification metrics should be interpreted relative to class prevalence and re
 
 ### Temporal Distribution Shift
 
-Complaint and investigation patterns may change over time, potentially affecting generalization.
+Complaint and investigation patterns change over time. In the training period, complaint volume alone is barely related to the target (ROC AUC about 0.52), while in the test period it is strongly related (ROC AUC about 0.91). This shift is the main reason the test scores are much lower than the CV scores.
+
+### Target Definition
+
+The target includes all PE, EA, RQ, AQ, and DP actions. DP22005 is a defect petition concerning pedestrian alert sounds in hybrid and electric vehicles, rather than conventional gasoline-powered vehicles. Since our dataset aggregates different powertrain variants at the model-family level, this action is associated with the entire model-year group, potentially weakening the relationship between complaint features and investigation labels.
+
+In our dataset, 72 out of 357 positive snapshots (20.2%) are labeled positive solely because of DP22005. Future work could distinguish powertrain variants or perform a sensitivity analysis excluding this action.
+
+Source: [NHTSA Defect Petition DP22005](https://static.nhtsa.gov/odi/inv/2022/INOA-DP22005-8758.PDF)
 
 ### Vehicle Name Matching
 
@@ -713,14 +764,14 @@ See `data/data_contract.md` for shared data conventions.
 
 ### Final — Modeling and Reporting
 
-- [ ] Preprocessing pipelines
-- [ ] Machine learning model training
-- [ ] Hyperparameter tuning
-- [ ] Cross-validation model comparison
-- [ ] Final test evaluation
-- [ ] Global feature importance
-- [ ] Local prediction explanations
-- [ ] Final figures and results
+- [x] Preprocessing pipelines
+- [x] Machine learning model training
+- [x] Hyperparameter tuning
+- [x] Cross-validation model comparison
+- [x] Final test evaluation
+- [x] Global feature importance
+- [x] Local prediction explanations
+- [x] Final figures and results
 - [ ] Final report and presentation
 
 ---
