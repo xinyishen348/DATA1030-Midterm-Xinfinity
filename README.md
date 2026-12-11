@@ -504,7 +504,7 @@ DATA1030-Midterm-Xinfinity/
 │
 ├── report/
 │   ├── midterm_report.pdf
-│   └── final_presentation.pdf
+│   └── DATA1030 Final Presentation - Xinfinity.pdf
 ├── environment.yml
 ├── .gitignore
 ├── LICENSE
@@ -772,7 +772,7 @@ See `data/data_contract.md` for shared data conventions.
 - [x] Global feature importance
 - [x] Local prediction explanations
 - [x] Final figures and results
-- [ ] Final report and presentation
+- [x] Final presentation
 
 ---
 
