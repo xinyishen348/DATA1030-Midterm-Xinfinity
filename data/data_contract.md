@@ -605,6 +605,8 @@ Vehicle-family matching depends on standardized model aliases.
 
 Matching rules may not capture all naming variations.
 
+A limitation of model-family aggregation is that powertrain-specific actions may be associated with the entire model-year group. For example, DP22005 concerns pedestrian alert sounds in hybrid and electric vehicles, but the corresponding investigation labels are assigned at the model-family level. This may reduce the alignment between historical complaint features and future investigation labels.
+
 ### Historical Data Availability
 
 NHTSA complaint and investigation records may be updated after their original filing or opening dates.
