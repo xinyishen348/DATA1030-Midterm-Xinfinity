@@ -663,7 +663,11 @@ Complaint and investigation patterns change over time. In the training period, c
 
 ### Target Definition
 
-The target includes all PE, EA, RQ, AQ, and DP actions. Some actions, such as the defect petition DP22005 on pedestrian alert sounds, are not driven by complaint patterns and are harder to predict from complaint features.
+The target includes all PE, EA, RQ, AQ, and DP actions. DP22005 is a defect petition concerning pedestrian alert sounds in hybrid and electric vehicles, rather than conventional gasoline-powered vehicles. Since our dataset aggregates different powertrain variants at the model-family level, this action is associated with the entire model-year group, potentially weakening the relationship between complaint features and investigation labels.
+
+In our dataset, 72 out of 357 positive snapshots (20.2%) are labeled positive solely because of DP22005. Future work could distinguish powertrain variants or perform a sensitivity analysis excluding this action.
+
+Source: [NHTSA Defect Petition DP22005](https://static.nhtsa.gov/odi/inv/2022/INOA-DP22005-8758.PDF)
 
 ### Vehicle Name Matching
 
